@@ -2,34 +2,15 @@ import { NextResponse } from "next/server";
 import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
-import { authCheck } from "@/lib/engineBridge";
+import { authCheck, aiProviders } from "@/lib/engineBridge";
+import { LOG_FILE, PID_FILE, isRunning, progressInfo, readPidInfo } from "@/lib/engineProcess";
 
 const ENGINE_DIR = path.join(process.cwd(), "..", "engine");
 const STATE_DIR = path.join(process.cwd(), "..", "state");
-const LOG_FILE = path.join(STATE_DIR, "engine.log");
-const PID_FILE = path.join(STATE_DIR, "engine.pid.json");
-
-function readPidInfo(): { pid: number | null } {
-  try {
-    return JSON.parse(fs.readFileSync(PID_FILE, "utf-8"));
-  } catch {
-    return { pid: null };
-  }
-}
-
-function isRunning(pid: number | null) {
-  if (!pid) return false;
-  try {
-    process.kill(pid, 0); // 신호 0: 실제로 죽이지 않고 존재 여부만 확인
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const { pid } = readPidInfo();
-  return NextResponse.json({ running: isRunning(pid), pid });
+  return NextResponse.json({ running: isRunning(pid), pid, ...progressInfo() });
 }
 
 export async function POST(req: Request) {
@@ -39,8 +20,26 @@ export async function POST(req: Request) {
   if (isRunning(pid)) {
     return NextResponse.json({ ok: false, error: "엔진이 이미 실행 중입니다." }, { status: 409 });
   }
+  const progress = progressInfo();
+  if (progress.hasProgress && progress.progressDryRun !== Boolean(dryRun)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `이전 진행 기록이 ${progress.progressDryRun ? "데모" : "실제"} 모드입니다. 모드를 바꾸려면 "초기화"를 누른 뒤 다시 시작해주세요.`,
+      },
+      { status: 409 }
+    );
+  }
 
   if (!dryRun) {
+    const provider = aiProviders.selectedProvider();
+    if (provider !== "claude") {
+      const name = aiProviders.PROVIDERS[provider]?.name || provider;
+      return NextResponse.json(
+        { ok: false, error: `${name}로 파이프라인을 실행하는 기능은 아직 없습니다. 지금은 Claude Code로만 실제 실행할 수 있습니다 (데모 모드는 가능).` },
+        { status: 400 }
+      );
+    }
     const auth = authCheck.checkClaudeAuth();
     if (!auth.installed) {
       return NextResponse.json(
@@ -50,7 +49,7 @@ export async function POST(req: Request) {
     }
     if (!auth.loggedIn) {
       return NextResponse.json(
-        { ok: false, error: "Claude Code에 로그인되어 있지 않습니다. 터미널에서 claude auth login을 먼저 실행해주세요." },
+        { ok: false, error: "Claude Code에 로그인되어 있지 않습니다. ⓪ 실행 AI 연결에서 로그인해주세요." },
         { status: 400 }
       );
     }

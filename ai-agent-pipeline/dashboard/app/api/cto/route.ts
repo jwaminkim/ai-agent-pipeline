@@ -58,10 +58,17 @@ export async function POST(req: Request) {
   if (!fs.existsSync(CTO_PROMPT_PATH)) {
     return NextResponse.json({ reply: "engine/prompts/cto.md 를 찾을 수 없습니다. 프로젝트 구조를 확인해주세요." });
   }
-  const ctoSystemPrompt = fs.readFileSync(CTO_PROMPT_PATH, "utf-8") + "\n\n## 지금 참고할 컨텍스트\n" + context;
+  const ctoSystemPrompt = fs.readFileSync(CTO_PROMPT_PATH, "utf-8");
 
   try {
-    const reply = await claudeClient.callText({ systemPrompt: ctoSystemPrompt, userPrompt: message, model: resolveCtoModel() });
+    // 컨텍스트에는 산출물 전체가 들어 있어 명령줄 길이 제한을 넘을 수 있으므로 stdin으로 넘긴다
+    const reply = await claudeClient.callText({
+      agent: "CTO 대화",
+      systemPrompt: ctoSystemPrompt,
+      userPrompt: `사람의 질문: ${message}\n\n함께 전달된 컨텍스트를 참고해 답하세요.`,
+      model: resolveCtoModel(),
+      stdin: `## 지금 참고할 컨텍스트\n${context}`,
+    });
     return NextResponse.json({ reply });
   } catch (err: any) {
     if (err instanceof claudeClient.UsageLimitError) {

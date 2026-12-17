@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
+import { officeText } from "@/lib/engineBridge";
 
 const UPLOADS_DIR = path.join(process.cwd(), "..", "state", "uploads");
 
 export async function GET() {
-  if (!fs.existsSync(UPLOADS_DIR)) return NextResponse.json({ files: [] });
+  if (!fs.existsSync(UPLOADS_DIR)) return NextResponse.json({ files: [], problems: {} });
   const files = fs.readdirSync(UPLOADS_DIR).filter((f) => !f.startsWith("."));
-  return NextResponse.json({ files });
+  // 읽을 수 없는 문서는 시작하기 전에 알려 준다
+  const problems = Object.fromEntries(files.map((f) => [f, officeText.readProblem(path.join(UPLOADS_DIR, f))]).filter(([, p]) => p));
+  return NextResponse.json({ files, problems });
 }
 
 export async function POST(req: Request) {

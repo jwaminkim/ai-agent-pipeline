@@ -180,7 +180,8 @@ function getUsageSnapshot() {
   return readJSON(USAGE_FILE, defaultUsage());
 }
 
-/** CLI 호출 결과(stdout/stderr)에서 한도 도달 메시지를 감지 → 종류 분류
+/** CLI가 오류로 끝났을 때의 메시지에서 한도 도달을 감지 → 종류 분류
+ *  (정상 응답에는 쓰지 말 것 — 요구사항에 "주간 보고서", "대출 한도" 같은 말만 있어도 한도로 오인한다)
  *  ⚠️ TO VERIFY: 실제 Claude Code CLI가 반환하는 정확한 문자열은 버전에 따라 다를 수 있으므로
  *     방어적으로 여러 키워드를 매칭한다. 실 환경에서 한 번 걸려보고 문구를 갱신할 것. */
 function detectLimitHit(text = "") {
@@ -188,7 +189,7 @@ function detectLimitHit(text = "") {
   if (/weekly|7-day|seven.?day|주간/.test(lower)) {
     return { hit: true, type: "weekly" };
   }
-  if (/usage limit|rate limit|5-hour|five.?hour|session limit|한도/.test(lower)) {
+  if (/usage limit|hit your limit|rate limit|5-hour|five.?hour|session limit|한도/.test(lower)) {
     return { hit: true, type: "5hour" };
   }
   return { hit: false, type: null };

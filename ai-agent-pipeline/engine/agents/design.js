@@ -1,6 +1,6 @@
 const { runAgentStage } = require("../lib/runAgentStage");
 
-async function run({ requirements, techConstraints }) {
+async function run({ inputs, techConstraints, note }) {
   const isExisting = techConstraints?.project_mode === "existing";
   const noTechSpecified = !techConstraints?.language && !techConstraints?.framework;
   const modeNote = isExisting
@@ -15,8 +15,8 @@ async function run({ requirements, techConstraints }) {
   const refNote = refPaths.length
     ? `\n\n**참고 코드 레퍼런스** (스타일 · 패턴 참고용, 직접 수정하지 말 것):\n${refPaths.map((p) => `- ${p}`).join("\n")}`
     : "";
-  const userPrompt = `다음 요구사항을 기준으로 설계하세요.\n요구사항: ${JSON.stringify(requirements)}\n기술 제약: ${JSON.stringify(techConstraints)}${modeNote}${refNote}`;
-  return runAgentStage({ agentName: "design", role: "design", userPrompt });
+  const userPrompt = `입력 파일의 요구사항을 기준으로 설계하세요.\n기술 제약: ${JSON.stringify(techConstraints)}${modeNote}${refNote}`;
+  return runAgentStage({ agentName: "design", role: "design", userPrompt, inputs, note, techConstraints });
 }
 
 module.exports = { run };

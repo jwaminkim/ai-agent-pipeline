@@ -11,3 +11,28 @@ npm-debug.log*
 # state/knowledge/patterns.json
 
 .vs/
+
+# 전역 규칙 7: CLAUDE.md / handoff.md / mistake-log.md는 Git 추적 제외
+CLAUDE.md
+handoff.md
+mistake-log.md
+
+# 실행 중 생기는 단계별 산출물 (프로젝트 고유 정보가 들어감)
+state/artifacts/
+state/handoff/
+# 진행 기록 · 사용량 · 실행 AI 선택 · 로그인 진행 기록(로그인 주소가 들어 있음)
+state/events.json
+state/usage_log.json
+state/usage_log_dashboard.json
+state/usage_running.json
+state/doc_change_response.json
+state/dry_run_fail_count.json
+state/ai_provider.json
+state/ai_login.json
+state/ai_login.log
+# 실행할 때마다 쌓이는 AI별 기록 · 첨부 문서 · 엔진 실행 정보 (공개 저장소에 올리지 않음)
+state/agents/*.json
+state/uploads/*
+!state/uploads/.gitkeep
+state/engine.pid.json
+state/usage.json

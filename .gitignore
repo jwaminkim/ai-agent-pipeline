@@ -143,3 +143,10 @@ vite.config.ts.timestamp-*
 .vite/
 
 .vs/
+
+# AI agent meta files - Claude Code / Codex (not committed)
+CLAUDE.md
+AGENTS.md
+handoff.md
+mistake-log.md
+.codex/
